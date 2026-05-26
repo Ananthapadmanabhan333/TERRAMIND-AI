@@ -1,0 +1,88 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: genesis-backend
+  labels:
+    app: genesis-backend
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: genesis-backend
+  template:
+    metadata:
+      labels:
+        app: genesis-backend
+    spec:
+      containers:
+      - name: backend
+        image: genesis-omega-backend:latest
+        imagePullPolicy: IfNotPresent
+        ports:
+        - containerPort: 8000
+        resources:
+          limits:
+            cpu: "2"
+            memory: 2Gi
+          requests:
+            cpu: "500m"
+            memory: 512Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: genesis-backend-service
+spec:
+  selector:
+    app: genesis-backend
+  ports:
+  - protocol: TCP
+    port: 8000
+    targetPort: 8000
+  type: ClusterIP
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: genesis-frontend
+  labels:
+    app: genesis-frontend
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: genesis-frontend
+  template:
+    metadata:
+      labels:
+        app: genesis-frontend
+    spec:
+      containers:
+      - name: frontend
+        image: genesis-omega-frontend:latest
+        imagePullPolicy: IfNotPresent
+        ports:
+        - containerPort: 3000
+        env:
+        - name: NEXT_PUBLIC_WS_URL
+          value: "ws://genesis-backend-service:8000/api/ws/telemetry"
+        resources:
+          limits:
+            cpu: "1"
+            memory: 1Gi
+          requests:
+            cpu: "250m"
+            memory: 256Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: genesis-frontend-service
+spec:
+  selector:
+    app: genesis-frontend
+  ports:
+  - protocol: TCP
+    port: 3000
+    targetPort: 3000
+  type: LoadBalancer
